@@ -1,0 +1,143 @@
+import React, { useState, Suspense, useRef } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { OrbitControls, Float, MeshDistortMaterial, Sphere, Stars, Text, PerspectiveCamera } from '@react-three/drei';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Mic, Send, Zap, Shield, Cpu, Globe } from 'lucide-react';
+
+// 3D AI Core Entity
+function AICore({ mood }) {
+  const mesh = useRef();
+  useFrame((state) => {
+    mesh.current.rotation.x = state.clock.getElapsedTime() * 0.5;
+  });
+
+  return (
+    <Float speed={4} rotationIntensity={1} floatIntensity={2}>
+      <mesh ref={mesh}>
+        <sphereGeometry args={[1.2, 64, 64]} />
+        <MeshDistortMaterial
+          color={mood === 'active' ? "#00f7ff" : "#6e00ff"}
+          speed={4}
+          distort={0.5}
+          roughness={0.2}
+          metalness={0.8}
+        />
+      </mesh>
+    </Float>
+  );
+}
+
+export default function IndraOS() {
+  const [input, setInput] = useState("");
+  const [messages, setMessages] = useState([
+    { role: 'system', text: "Welcome Indra. System initialized. Your digital world is ready." }
+  ]);
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  const handleAction = () => {
+    if (!input) return;
+    setIsProcessing(true);
+    const userMsg = { role: 'user', text: input };
+    setMessages(prev => [...prev, userMsg]);
+    
+    // Fast AI Simulation
+    setTimeout(() => {
+      const aiMsg = { role: 'system', text: `Indra, executing command: "${input}". Reconfiguring neural environment...` };
+      setMessages(prev => [...prev, aiMsg]);
+      setIsProcessing(false);
+      setInput("");
+    }, 800);
+  };
+
+  return (
+    <div className="h-screen w-full bg-[#020202] text-white font-sans overflow-hidden relative">
+      {/* Background 3D Scene */}
+      <div className="absolute inset-0 z-0">
+        <Canvas shadows>
+          <PerspectiveCamera makeDefault position={[0, 0, 5]} />
+          <Suspense fallback={null}>
+            <Stars radius={100} depth={50} count={7000} factor={4} saturation={0} fade speed={2} />
+            <ambientLight intensity={0.2} />
+            <pointLight position={[10, 10, 10]} intensity={1.5} color="#00f7ff" />
+            <AICore mood={isProcessing ? 'active' : 'idle'} />
+            <OrbitControls enableZoom={false} autoRotate autoRotateSpeed={0.5} />
+          </Suspense>
+        </Canvas>
+      </div>
+
+      {/* UI Overlay */}
+      <div className="relative z-10 h-full flex flex-col p-6 pointer-events-none">
+        {/* Header */}
+        <header className="flex justify-between items-center pointer-events-auto">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-cyan-500/20 rounded-lg border border-cyan-500/50">
+              <Zap className="text-cyan-400 animate-pulse" size={24} />
+            </div>
+            <div>
+              <h1 className="text-xl font-black tracking-widest uppercase">Indra OS</h1>
+              <p className="text-[10px] text-cyan-500 font-mono">v1.0.4 - NEURAL INTERFACE</p>
+            </div>
+          </div>
+          <div className="flex gap-4 text-[10px] font-mono text-gray-400">
+            <span className="flex items-center gap-1"><Cpu size={12}/> CORE: STABLE</span>
+            <span className="flex items-center gap-1"><Globe size={12}/> WORLD: SYNCED</span>
+          </div>
+        </header>
+
+        {/* Chat Display */}
+        <main className="flex-1 flex flex-col justify-end mb-6 overflow-hidden">
+          <div className="max-w-2xl w-full mx-auto space-y-4 overflow-y-auto pointer-events-auto p-4 custom-scrollbar">
+            <AnimatePresence>
+              {messages.map((msg, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  className={`p-4 rounded-xl border backdrop-blur-md ${
+                    msg.role === 'user' 
+                    ? "bg-white/5 border-white/10 ml-12" 
+                    : "bg-cyan-500/5 border-cyan-500/20 mr-12"
+                  }`}
+                >
+                  <p className={`text-[10px] font-mono mb-1 ${msg.role === 'user' ? "text-gray-400" : "text-cyan-400"}`}>
+                    {msg.role.toUpperCase()}
+                  </p>
+                  <p className="text-sm md:text-base leading-relaxed">{msg.text}</p>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </div>
+        </main>
+
+        {/* Input Area */}
+        <footer className="w-full max-w-3xl mx-auto pointer-events-auto">
+          <div className="relative group">
+            <div className="absolute -inset-1 bg-gradient-to-r from-cyan-500 to-purple-600 rounded-full blur opacity-25 group-focus-within:opacity-50 transition duration-1000"></div>
+            <div className="relative flex items-center bg-[#0a0a0a] border border-white/10 rounded-full p-2">
+              <button className="p-3 text-gray-500 hover:text-cyan-400 transition"><Mic size={22}/></button>
+              <input 
+                type="text"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleAction()}
+                placeholder="Command your world, Indra..."
+                className="flex-1 bg-transparent border-none focus:ring-0 text-white placeholder-gray-600 px-4"
+              />
+              <button 
+                onClick={handleAction}
+                className="bg-cyan-500 hover:bg-cyan-400 text-black p-3 rounded-full transition-all duration-300"
+              >
+                <Send size={22}/>
+              </button>
+            </div>
+          </div>
+        </footer>
+      </div>
+
+      <style jsx>{`
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #222; border-radius: 10px; }
+      `}</style>
+    </div>
+  );
+}
